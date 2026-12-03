@@ -1,0 +1,32 @@
+# Argo CD Application that keeps the Kargo resources for this demo in GitOps,
+# while letting people edit promotion windows in the Kargo UI.
+#
+# destination: point this at whatever Argo CD destination reaches your Kargo
+# control plane (on Akuity, the Kargo instance registered as a cluster in Argo CD).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: promotion-controls-kargo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/martysohio/kargo-patterns.git
+    targetRevision: main
+    path: promotion-controls/kargo
+  destination:
+    name: kargo            # CHANGE ME
+    namespace: promotion-controls
+  # Windows set in the Kargo UI are not in git. Without this, selfHeal would
+  # delete them on the next sync.
+  ignoreDifferences:
+  - group: kargo.akuity.io
+    kind: ProjectConfig
+    jsonPointers:
+    - /spec/promotionWindows
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+    # Also skip the ignored field when applying, not just when diffing.
+    - RespectIgnoreDifferences=true

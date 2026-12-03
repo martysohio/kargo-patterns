@@ -1,0 +1,16 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: app
+  namespace: promotion-controls
+spec:
+  freightCreationPolicy: Automatic
+  interval: 1m
+  subscriptions:
+  - git:
+      # Public repo over HTTPS: read-only, no credentials needed.
+      repoURL: https://github.com/martysohio/kargo-patterns.git
+      branch: main
+      commitSelectionStrategy: NewestFromBranch
+      includePaths:
+      - promotion-controls/app

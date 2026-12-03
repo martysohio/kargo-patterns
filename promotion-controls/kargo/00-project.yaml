@@ -1,0 +1,36 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: promotion-controls
+---
+# In a real setup a GitHub Action generates this file. The only thing it has to
+# add is the "paused" policy at the top. Everything below it is the usual
+# generated policy list.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: promotion-controls
+  namespace: promotion-controls
+spec:
+  promotionPolicies:
+  # Keep this FIRST. Only the first matching policy applies, so a Stage
+  # labelled company/auto-promotion=paused gets auto-promotion turned off,
+  # whatever the policies below say. Manual promotions are not affected:
+  # promotion policies only control auto-promotion.
+  - stageSelector:
+      matchLabels:
+        company/auto-promotion: paused
+    autoPromotionEnabled: false
+  # --- generated policies (unchanged) ---
+  - stageSelector:
+      name: dev
+    autoPromotionEnabled: true
+  - stageSelector:
+      name: staging
+    autoPromotionEnabled: true
+  - stageSelector:
+      name: prod
+    autoPromotionEnabled: true
+  # promotionWindows is deliberately left out of git. The Argo CD Application
+  # ignores /spec/promotionWindows (see argocd/application.yaml), so windows
+  # added in the Kargo UI survive selfHeal.

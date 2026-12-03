@@ -1,0 +1,16 @@
+# Fragment, not a full manifest: what a window added in the Kargo UI looks like
+# on the ProjectConfig. The Argo CD Application ignores /spec/promotionWindows,
+# so a window like this survives selfHeal.
+#
+# Note: promotion windows block MANUAL promotions too (admission returns
+# Forbidden). Use them for real freezes. Use the pause label when you want to
+# stop auto-deploys but still allow manual ones.
+spec:
+  promotionWindows:
+  - name: prod-business-hours
+    kind: Allow
+    stageSelector:
+      name: prod
+    rrule: FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
+    dtstart: "TZID=America/New_York:20260105T090000"
+    dtend: "TZID=America/New_York:20260105T170000"

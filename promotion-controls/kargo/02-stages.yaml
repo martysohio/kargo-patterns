@@ -1,0 +1,77 @@
+# dev -> staging -> prod, all auto-promoted by the ProjectConfig.
+# No labels here: the pause label is added at runtime (scripts/pause.sh), not in
+# git. If you add labels to these manifests, keep company/auto-promotion out of
+# them, or Argo CD selfHeal will fight the runtime label.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: promotion-controls
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: app
+    sources:
+      direct: true
+  promotionTemplate:
+    spec:
+      vars:
+      - name: repoURL
+        value: https://github.com/martysohio/kargo-patterns.git
+      steps:
+      # No-op "deploy" so the demo needs no write access or target cluster.
+      - uses: compose-output
+        as: deployed
+        config:
+          commit: ${{ commitFrom(vars.repoURL).ID }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: staging
+  namespace: promotion-controls
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: app
+    sources:
+      stages:
+      - dev
+  promotionTemplate:
+    spec:
+      vars:
+      - name: repoURL
+        value: https://github.com/martysohio/kargo-patterns.git
+      steps:
+      # No-op "deploy" so the demo needs no write access or target cluster.
+      - uses: compose-output
+        as: deployed
+        config:
+          commit: ${{ commitFrom(vars.repoURL).ID }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: promotion-controls
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: app
+    sources:
+      stages:
+      - staging
+  promotionTemplate:
+    spec:
+      vars:
+      - name: repoURL
+        value: https://github.com/martysohio/kargo-patterns.git
+      steps:
+      # No-op "deploy" so the demo needs no write access or target cluster.
+      - uses: compose-output
+        as: deployed
+        config:
+          commit: ${{ commitFrom(vars.repoURL).ID }}
