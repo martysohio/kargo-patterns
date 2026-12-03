@@ -17,7 +17,10 @@ spec:
       - task:
           name: render-to-branch
 ---
-# control-gate: control-flow Stage (no promotionTemplate), manual promotion only
+# control-gate: manual approval gate, auto-promotion disabled in ProjectConfig.
+# It needs at least one step: a true control-flow Stage (no promotionTemplate)
+# auto-verifies Freight the moment it is verified upstream, so it would not
+# gate anything. compose-output is a no-op that deploys nothing.
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
 metadata:
@@ -31,6 +34,16 @@ spec:
     sources:
       stages:
       - dev
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: compose-output
+        as: approval
+        config:
+          approved: ${{ commitFrom(vars.repoURL).ID }}
+      vars:
+      - name: repoURL
+        value: git@github.com:martysohio/kargo-patterns.git
 ---
 # prod: real Stage, auto-promoted from whatever is verified in control-gate
 apiVersion: kargo.akuity.io/v1alpha1
