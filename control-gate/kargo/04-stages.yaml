@@ -1,0 +1,53 @@
+# dev: real Stage, auto-promoted from the Warehouse
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: control-gate
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: app
+    sources:
+      direct: true
+  promotionTemplate:
+    spec:
+      steps:
+      - task:
+          name: render-to-branch
+---
+# control-gate: control-flow Stage (no promotionTemplate), manual promotion only
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: control-gate
+  namespace: control-gate
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: app
+    sources:
+      stages:
+      - dev
+---
+# prod: real Stage, auto-promoted from whatever is verified in control-gate
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: control-gate
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: app
+    sources:
+      stages:
+      - control-gate
+  promotionTemplate:
+    spec:
+      steps:
+      - task:
+          name: render-to-branch

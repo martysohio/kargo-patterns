@@ -1,0 +1,16 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: app
+  namespace: control-gate
+spec:
+  freightCreationPolicy: Automatic
+  interval: 1m
+  subscriptions:
+  - git:
+      repoURL: git@github.com:martysohio/kargo-patterns.git
+      branch: main
+      commitSelectionStrategy: NewestFromBranch
+      # Only commits touching the app dir create Freight (pushes to env/* are ignored anyway)
+      includePaths:
+      - control-gate/app

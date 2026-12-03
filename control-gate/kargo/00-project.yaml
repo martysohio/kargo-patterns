@@ -1,0 +1,21 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: control-gate
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: control-gate
+  namespace: control-gate
+spec:
+  promotionPolicies:
+  # dev: every new Freight from the Warehouse is promoted automatically
+  - stageSelector:
+      name: dev
+    autoPromotionEnabled: true
+  # control-gate: intentionally NOT listed -> auto-promotion disabled (manual approval)
+  # prod: auto-promotes whatever is verified in control-gate
+  - stageSelector:
+      name: prod
+    autoPromotionEnabled: true

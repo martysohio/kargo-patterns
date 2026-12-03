@@ -1,0 +1,34 @@
+# Copies control-gate/app at the Freight's commit onto branch env/<stage>.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: render-to-branch
+  namespace: control-gate
+spec:
+  vars:
+  - name: repoURL
+    value: git@github.com:martysohio/kargo-patterns.git
+  steps:
+  - uses: git-clone
+    config:
+      repoURL: ${{ vars.repoURL }}
+      checkout:
+      - commit: ${{ commitFrom(vars.repoURL).ID }}
+        path: ./src
+      - branch: env/control-gate-${{ ctx.stage }}
+        create: true
+        path: ./out
+  - uses: git-clear
+    config:
+      path: ./out
+  - uses: copy
+    config:
+      inPath: ./src/control-gate/app
+      outPath: ./out
+  - uses: git-commit
+    config:
+      path: ./out
+      message: "promote ${{ commitFrom(vars.repoURL).ID }} to ${{ ctx.stage }}"
+  - uses: git-push
+    config:
+      path: ./out
