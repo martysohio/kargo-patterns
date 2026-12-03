@@ -94,9 +94,23 @@ spec:
     - RespectIgnoreDifferences=true   # also skip the field on apply, not just diff
 ```
 
-Keep `promotionWindows` out of the ProjectConfig in git. Set `destination` to
-whatever reaches your Kargo control plane. **Not tested in this demo:** the
-Argo CD CLI session had expired.
+Keep `promotionWindows` out of the ProjectConfig in git. On Akuity, the
+destination is the Kargo instance added to Argo CD under **Clusters > +
+Integration** (here `kargo-marty-test`). It can only be added in the UI.
+
+Observed (Argo CD on Akuity, application `promotion-controls-kargo`, 2026-12-03):
+
+| Step | Result |
+|---|---|
+| Created the Application over the existing resources | Synced and Healthy. It adopted the resources (warnings about the missing last-applied annotation, which Argo CD patches in) |
+| Control: set staging's `autoPromotionEnabled: false` outside git | Self-heal put it back to `true` |
+| Added Deny window `test-freeze` on prod outside git, then forced a sync | The window stayed. The app stayed `Synced` and the ProjectConfig reported `unchanged` |
+| Manual `kargo promote` to prod while that window was active | `403 Forbidden ... Promotion freeze "test-freeze" is active` |
+
+**Gotcha:** kargo CLI 1.11.1 silently drops `promotionWindows` on `kargo apply`
+because it doesn't know the field. Use a CLI that matches the server (v1.12+),
+the Kargo UI, or a patch through Argo CD
+(`argocd app patch-resource ... --kind ProjectConfig`).
 
 The pause label works the same way. Keep `company/auto-promotion` out of the
 Stage manifests in git, so self-heal has nothing to revert. A label added out
