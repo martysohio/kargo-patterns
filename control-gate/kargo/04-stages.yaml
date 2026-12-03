@@ -17,10 +17,11 @@ spec:
       - task:
           name: render-to-branch
 ---
-# control-gate: manual approval gate, auto-promotion disabled in ProjectConfig.
-# It needs at least one step: a true control-flow Stage (no promotionTemplate)
-# auto-verifies Freight the moment it is verified upstream, so it would not
-# gate anything. compose-output is a no-op that deploys nothing.
+# control-gate: approval gate. Auto-promotion is ON (see ProjectConfig), so
+# every Freight verified in dev starts a Promotion here, which then pauses at
+# wait-for-approval until someone approves it in the Kargo UI.
+# wait-for-approval needs Kargo on the Akuity Platform v1.12.0+.
+# (A Stage with no steps would be control-flow and pass Freight straight through.)
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
 metadata:
@@ -37,13 +38,8 @@ spec:
   promotionTemplate:
     spec:
       steps:
-      - uses: compose-output
-        as: approval
-        config:
-          approved: ${{ commitFrom(vars.repoURL).ID }}
-      vars:
-      - name: repoURL
-        value: git@github.com:martysohio/kargo-patterns.git
+      - uses: wait-for-approval
+        as: approve
 ---
 # prod: real Stage, auto-promoted from whatever is verified in control-gate
 apiVersion: kargo.akuity.io/v1alpha1

@@ -14,7 +14,10 @@ spec:
   - stageSelector:
       name: dev
     autoPromotionEnabled: true
-  # control-gate: intentionally NOT listed -> auto-promotion disabled (manual approval)
+  # control-gate: auto-promoted, but its Promotion blocks on wait-for-approval
+  - stageSelector:
+      name: control-gate
+    autoPromotionEnabled: true
   # prod: auto-promotes whatever is verified in control-gate
   - stageSelector:
       name: prod
