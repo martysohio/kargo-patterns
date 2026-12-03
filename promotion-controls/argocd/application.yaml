@@ -1,8 +1,8 @@
 # Argo CD Application that keeps the Kargo resources for this demo in GitOps,
 # while letting people edit promotion windows in the Kargo UI.
 #
-# destination: point this at whatever Argo CD destination reaches your Kargo
-# control plane (on Akuity, the Kargo instance registered as a cluster in Argo CD).
+# destination: the Kargo instance registered in Akuity Argo CD under
+# Clusters > + Integration. Change the name to match your integration.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -15,7 +15,7 @@ spec:
     targetRevision: main
     path: promotion-controls/kargo
   destination:
-    name: kargo            # CHANGE ME
+    name: kargo-marty-test   # Akuity Argo CD -> Kargo integration (Clusters > + Integration)
     namespace: promotion-controls
   # Windows set in the Kargo UI are not in git. Without this, selfHeal would
   # delete them on the next sync.
