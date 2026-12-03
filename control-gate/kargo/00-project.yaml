@@ -14,10 +14,8 @@ spec:
   - stageSelector:
       name: dev
     autoPromotionEnabled: true
-  # control-gate: auto-promoted, but its Promotion blocks on wait-for-approval
-  - stageSelector:
-      name: control-gate
-    autoPromotionEnabled: true
+  # control-gate: intentionally NOT listed -> auto-promotion disabled.
+  # Manually promoting the newest Freight here IS the approval.
   # prod: auto-promotes whatever is verified in control-gate
   - stageSelector:
       name: prod

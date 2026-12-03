@@ -16,10 +16,10 @@ Warehouse "app" (git over SSH: this repo, main, path control-gate/app)
    │  auto
    ▼
  dev            real Stage, autoPromotionEnabled: true
-   │  auto
+   │  MANUAL (promoting = approving; pick the newest Freight)
    ▼
- control-gate   gate Stage: autoPromotionEnabled: true, one step: wait-for-approval
-   │  auto (after a human approves the control-gate Promotion)
+ control-gate   gate Stage: auto-promotion off, one no-op step (compose-output)
+   │  auto
    ▼
  prod           real Stage, autoPromotionEnabled: true
 ```
@@ -30,10 +30,8 @@ Warehouse "app" (git over SSH: this repo, main, path control-gate/app)
 > auto-promotion picks it up straight away. Turning auto-promotion off for the
 > control-flow Stage changes nothing. Observed on Kargo v1.12.5-ak.1 (Akuity): Freight
 > `verifiedIn.control-gate` and `verifiedIn.dev` carried the same timestamp, and
-> prod auto-promoted with no manual action. Giving it a `wait-for-approval`
-> step makes it a real Stage whose Promotion pauses until someone approves it
-> in the Kargo UI. `wait-for-approval` is only available in Kargo on the Akuity
-> Platform, v1.12.0+.
+> prod auto-promoted with no manual action. A single no-op `compose-output`
+> step makes it a real Stage that waits for a manual promotion.
 
 dev and prod copy `control-gate/app` at the Freight's commit onto branch
 `env/control-gate-<stage>`. Pushes go to those branches, so they never create
@@ -43,7 +41,7 @@ new Freight.
 
 | File | What |
 |---|---|
-| `kargo/00-project.yaml` | Project + ProjectConfig (auto-promotion on all three Stages) |
+| `kargo/00-project.yaml` | Project + ProjectConfig (auto-promotion on dev and prod; off on control-gate) |
 | `kargo/01-git-credentials.yaml.example` | Shape of the SSH git credential Secret (push access for dev/prod) |
 | `scripts/apply-ssh-cred.sh` | Builds that Secret from a local SSH key and applies it with the kargo CLI |
 | `kargo/02-warehouse.yaml` | Warehouse subscribed to `main`, `includePaths: control-gate/app` |
@@ -60,24 +58,44 @@ new Freight.
    ./scripts/apply-ssh-cred.sh ~/.ssh/id_ed25519   # key needs push access to the repo
    kargo apply -f kargo/02-warehouse.yaml -f kargo/03-promotion-task.yaml -f kargo/04-stages.yaml
    ```
-3. Let the first Freight go through: dev and control-gate auto-promote it.
-   Approve the control-gate Promotion in the UI and watch prod auto-promote it,
-   so the pipeline is in a steady state.
+3. Let the first Freight go through: dev auto-promotes it. Promote it to
+   control-gate by hand and watch prod auto-promote it, so the pipeline is in a
+   steady state.
 4. Generate several Freight without approving anything at control-gate:
    ```sh
    ./scripts/make-freight.sh 3
    ```
    Each one is auto-promoted to dev and verified there.
 
-## What to look at
+## Option 1 (current): the manual promotion is the approval
 
 ```sh
-kargo get promotions --project control-gate
+./scripts/make-freight.sh 3
 kargo get freight    --project control-gate
+kargo get promotions --project control-gate
 ```
 
-Observed on Kargo v1.12.5-ak.1 (Akuity), with control-gate waiting on one
-Freight while two more were produced:
+- All three Freight are verified in dev and listed as candidates for
+  control-gate. **No control-gate Promotion is created**, so nothing queues.
+- Promote only the newest one; that is the approval:
+  ```sh
+  kargo promote --project control-gate --stage control-gate --freight <newest>
+  ```
+  The no-op step succeeds at once and prod auto-promotes it. prod uses the
+  default `NewestFreight` selection, so it always takes the newest Freight
+  verified in control-gate.
+- The older Freight are never promoted. They stay in the candidate list until
+  they age out, which is harmless.
+- Restrict who can approve by granting `promote` on the `control-gate` Stage
+  only to an approvers role (Kargo project RBAC).
+- Trade-off: no `wait-for-approval` features (approver rules, `minApprovals`,
+  recorded approvals with messages).
+
+## Option 2 (tried, not latest-wins): auto-promotion + `wait-for-approval`
+
+`wait-for-approval` is only in Kargo on the Akuity Platform, v1.12.0+. With
+control-gate auto-promoted and its only step `wait-for-approval`, observed on
+Kargo v1.12.5-ak.1 (Akuity) while two more Freight were produced:
 
 ```
 STAGE          FREIGHT    PHASE
@@ -86,17 +104,9 @@ control-gate   90798e6    Pending    <- queued behind it
 control-gate   0112c55    Pending    <- queued behind that
 ```
 
-- **This is the stacking.** Each Freight verified in dev makes control-gate
-  auto-promotion create a new Promotion. A Stage runs one Promotion at a time,
-  so the new ones wait as `Pending` behind the one paused at
-  `wait-for-approval`. The waiting Promotion is not replaced by the newer
-  Freight.
-- **What approving does.** Approve the Running Promotion in the UI and it
-  succeeds, and prod auto-promotes that Freight. Then the next Pending
-  Promotion starts and pauses at `wait-for-approval` too. Each Freight in the
-  queue needs its own approval (or rejection) before the newest one is reached.
-- **Clearing the queue.** Rejecting a waiting Promotion fails it and moves on
-  to the next one. Pending Promotions can also be aborted.
-- **prod's choice.** With the default `NewestFreight` selection, prod always
-  auto-promotes the newest Freight verified in control-gate, so prod never
-  steps back to older Freight.
+Each Freight verified in dev creates its own control-gate Promotion. A Stage
+runs one Promotion at a time, so new ones queue as `Pending` behind the one
+paused at `wait-for-approval`, and every one needs its own approval or
+rejection. Kargo has no setting that lets newer Freight replace a waiting
+Promotion. Getting that would need extra automation that aborts older
+control-gate Promotions (the kargo CLI has no abort command; the UI does).
