@@ -18,11 +18,20 @@ Warehouse "app" (git over SSH: this repo, main, path control-gate/app)
  dev            real Stage, autoPromotionEnabled: true
    │  MANUAL
    ▼
- control-gate   control-flow Stage (no promotionTemplate), no auto-promotion
+ control-gate   gate Stage (one no-op step), no auto-promotion
    │  auto
    ▼
  prod           real Stage, autoPromotionEnabled: true
 ```
+
+> **Why control-gate has a step:** a true control-flow Stage (no
+> `promotionTemplate`) does not gate anything. Kargo marks Freight verified in
+> it the moment the Freight is verified in the upstream Stage, and downstream
+> auto-promotion picks it up straight away. Turning auto-promotion off for the
+> control-flow Stage changes nothing. Observed on Kargo v1.12.5-ak.1 (Akuity): Freight
+> `verifiedIn.control-gate` and `verifiedIn.dev` carried the same timestamp, and
+> prod auto-promoted with no manual action. A single no-op `compose-output`
+> step makes it a real Stage that waits for a manual promotion.
 
 dev and prod copy `control-gate/app` at the Freight's commit onto branch
 `env/control-gate-<stage>`. Pushes go to those branches, so they never create
@@ -72,7 +81,7 @@ kargo get stages  --project control-gate
   ```sh
   kargo promote --project control-gate --stage control-gate --freight <newest>
   ```
-  The control-flow Stage marks it verified at once and prod auto-promotes it.
+  It verifies as soon as the no-op step succeeds, and prod auto-promotes it.
   The two older Freight are still shown as promotable to control-gate.
 - Variation: promote the **oldest** first, then the newest. prod auto-promotes
   each in turn. With the default `NewestFreight` selection, prod always takes
