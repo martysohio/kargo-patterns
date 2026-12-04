@@ -16,10 +16,10 @@ Warehouse "app" (git over SSH: this repo, main, path control-gate/app)
    │  auto
    ▼
  dev            real Stage, autoPromotionEnabled: true
-   │  MANUAL (promoting = approving; pick the newest Freight)
-   ▼
- control-gate   gate Stage: auto-promotion off, one no-op step (compose-output)
    │  auto
+   ▼
+ control-gate   gate Stage: autoPromotionEnabled: true, one step: wait-for-approval
+   │  auto (after a human approves the control-gate Promotion)
    ▼
  prod           real Stage, autoPromotionEnabled: true
 ```
@@ -41,7 +41,7 @@ new Freight.
 
 | File | What |
 |---|---|
-| `kargo/00-project.yaml` | Project + ProjectConfig (auto-promotion on dev and prod; off on control-gate) |
+| `kargo/00-project.yaml` | Project + ProjectConfig (auto-promotion on all three Stages) |
 | `kargo/01-git-credentials.yaml.example` | Shape of the SSH git credential Secret (push access for dev/prod) |
 | `scripts/apply-ssh-cred.sh` | Builds that Secret from a local SSH key and applies it with the kargo CLI |
 | `kargo/02-warehouse.yaml` | Warehouse subscribed to `main`, `includePaths: control-gate/app` |
@@ -58,16 +58,25 @@ new Freight.
    ./scripts/apply-ssh-cred.sh ~/.ssh/id_ed25519   # key needs push access to the repo
    kargo apply -f kargo/02-warehouse.yaml -f kargo/03-promotion-task.yaml -f kargo/04-stages.yaml
    ```
-3. Let the first Freight go through: dev auto-promotes it. Promote it to
-   control-gate by hand and watch prod auto-promote it, so the pipeline is in a
-   steady state.
+3. Let the first Freight go through: dev and control-gate auto-promote it.
+   Approve the control-gate Promotion in the UI and watch prod auto-promote it,
+   so the pipeline is in a steady state.
 4. Generate several Freight without approving anything at control-gate:
    ```sh
    ./scripts/make-freight.sh 3
    ```
    Each one is auto-promoted to dev and verified there.
 
-## Option 1 (current): the manual promotion is the approval
+## Switching between the issue and the fix
+
+The manifests in `kargo/` currently reproduce the issue (option 2). To switch to
+the fix (option 1), remove the control-gate entry from `promotionPolicies` in
+`kargo/00-project.yaml` and replace control-gate's `wait-for-approval` step with
+a no-op step such as `compose-output`, then re-apply both files. A Promotion
+already paused at `wait-for-approval` keeps that step after you switch, so
+reject it in the UI first.
+
+## Option 1 (the fix): the manual promotion is the approval
 
 ```sh
 ./scripts/make-freight.sh 3
@@ -91,7 +100,7 @@ kargo get promotions --project control-gate
 - Trade-off: no `wait-for-approval` features (approver rules, `minApprovals`,
   recorded approvals with messages).
 
-## Option 2 (tried, not latest-wins): auto-promotion + `wait-for-approval`
+## Option 2 (current: reproduces the issue): auto-promotion + `wait-for-approval`
 
 `wait-for-approval` is only in Kargo on the Akuity Platform, v1.12.0+. With
 control-gate auto-promoted and its only step `wait-for-approval`, observed on
