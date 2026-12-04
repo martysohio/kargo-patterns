@@ -67,6 +67,12 @@ new Freight.
    ```
    Each one is auto-promoted to dev and verified there.
 
+> **Gotcha: auto-promotion holds.** Manually promoting dev back to an older
+> Freight (a rollback) puts an auto-promotion hold on dev
+> (`status.autoPromotionHolds`). New Freight then stop reaching dev, so nothing
+> reaches control-gate either. Promoting the newest Freight to dev by hand
+> lifts the hold.
+
 ## Switching between the issue and the fix
 
 The manifests in `kargo/` currently reproduce the issue (option 2). To switch to
