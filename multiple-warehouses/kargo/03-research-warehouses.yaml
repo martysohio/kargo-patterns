@@ -1,0 +1,49 @@
+# Research pipeline: three more Warehouses on the same repo, each watching its
+# own path. They feed only the research Stage (kargo/04-research-stages.yaml).
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: ingest
+  namespace: multiple-warehouses
+spec:
+  freightCreationPolicy: Automatic
+  interval: 1m
+  subscriptions:
+  - git:
+      repoURL: https://github.com/martysohio/kargo-patterns.git
+      branch: main
+      commitSelectionStrategy: NewestFromBranch
+      includePaths:
+      - multiple-warehouses/apps/ingest
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: trainer
+  namespace: multiple-warehouses
+spec:
+  freightCreationPolicy: Automatic
+  interval: 1m
+  subscriptions:
+  - git:
+      repoURL: https://github.com/martysohio/kargo-patterns.git
+      branch: main
+      commitSelectionStrategy: NewestFromBranch
+      includePaths:
+      - multiple-warehouses/apps/trainer
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: evaluator
+  namespace: multiple-warehouses
+spec:
+  freightCreationPolicy: Automatic
+  interval: 1m
+  subscriptions:
+  - git:
+      repoURL: https://github.com/martysohio/kargo-patterns.git
+      branch: main
+      commitSelectionStrategy: NewestFromBranch
+      includePaths:
+      - multiple-warehouses/apps/evaluator

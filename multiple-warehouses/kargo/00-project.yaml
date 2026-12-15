@@ -24,3 +24,10 @@ spec:
   - stageSelector:
       name: prod
     autoPromotionEnabled: false
+  # --- research pipeline: ingest, trainer, evaluator -> research -> development
+  - stageSelector:
+      name: research
+    autoPromotionEnabled: true
+  - stageSelector:
+      name: development
+    autoPromotionEnabled: true

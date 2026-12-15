@@ -1,0 +1,72 @@
+# Research pipeline, separate from the frontend/backend/worker one:
+#
+# ingest    ─┐
+# trainer   ─┼─► research ─► development
+# evaluator ─┘
+#
+# Same shape as kargo/02-stages.yaml: one requestedFreight entry per Warehouse
+# and a no-op step that records which Freight was promoted.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: research
+  namespace: multiple-warehouses
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: ingest
+    sources:
+      direct: true
+  - origin:
+      kind: Warehouse
+      name: trainer
+    sources:
+      direct: true
+  - origin:
+      kind: Warehouse
+      name: evaluator
+    sources:
+      direct: true
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: compose-output
+        as: deployed
+        config:
+          warehouse: ${{ ctx.targetFreight.origin.name }}
+          freight: ${{ ctx.targetFreight.name }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: development
+  namespace: multiple-warehouses
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: ingest
+    sources:
+      stages:
+      - research
+  - origin:
+      kind: Warehouse
+      name: trainer
+    sources:
+      stages:
+      - research
+  - origin:
+      kind: Warehouse
+      name: evaluator
+    sources:
+      stages:
+      - research
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: compose-output
+        as: deployed
+        config:
+          warehouse: ${{ ctx.targetFreight.origin.name }}
+          freight: ${{ ctx.targetFreight.name }}

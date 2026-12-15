@@ -11,7 +11,15 @@ Warehouse frontend (multiple-warehouses/apps/frontend) ─┐
 Warehouse backend  (multiple-warehouses/apps/backend)  ─┼─► dev ─► uat ─► prod
 Warehouse worker   (multiple-warehouses/apps/worker)   ─┘
                                                           auto    auto   manual
+
+Warehouse ingest    (multiple-warehouses/apps/ingest)    ─┐
+Warehouse trainer   (multiple-warehouses/apps/trainer)   ─┼─► research ─► development
+Warehouse evaluator (multiple-warehouses/apps/evaluator) ─┘
+                                                             auto         auto
 ```
+
+The project holds two separate pipelines. No Stage takes Freight from both
+sets of Warehouses, so they never affect each other.
 
 All three Warehouses watch the same repo and branch, but each uses
 `includePaths` so it only reacts to its own directory.
@@ -48,9 +56,11 @@ a unit.
 
 | File | What |
 |---|---|
-| `kargo/00-project.yaml` | Project + ProjectConfig: dev and uat auto-promote, prod is manual |
+| `kargo/00-project.yaml` | Project + ProjectConfig: dev, uat, research and development auto-promote; prod is manual |
 | `kargo/01-warehouses.yaml` | frontend, backend and worker Warehouses on the public repo over HTTPS (no credentials) |
 | `kargo/02-stages.yaml` | dev, uat, prod, each requesting Freight from all three Warehouses, with a no-op step |
+| `kargo/03-research-warehouses.yaml` | ingest, trainer and evaluator Warehouses, same setup |
+| `kargo/04-research-stages.yaml` | research and development, each requesting Freight from those three Warehouses |
 | `apps/<service>/values.yaml` | The file each Warehouse watches |
 | `scripts/make-freight.sh` | Bumps one or more services and pushes to `main`, one Freight per service |
 
@@ -61,14 +71,17 @@ a unit.
    ```sh
    kargo apply -f kargo/00-project.yaml
    kargo apply -f kargo/01-warehouses.yaml -f kargo/02-stages.yaml
+   kargo apply -f kargo/03-research-warehouses.yaml -f kargo/04-research-stages.yaml
    ```
-3. Each Warehouse creates its first Freight. dev and uat auto-promote all three.
+3. Each Warehouse creates its first Freight. dev and uat auto-promote the first
+   three; research and development auto-promote the other three.
 4. Change one service and watch only that service move:
    ```sh
    ./scripts/make-freight.sh backend
    kargo get freight --project multiple-warehouses
    kargo get stages  --project multiple-warehouses
    ```
+   For the research pipeline: `./scripts/make-freight.sh trainer`.
 5. Promote to prod by hand, one Freight per service:
    ```sh
    kargo promote --project multiple-warehouses --stage prod --freight <id>

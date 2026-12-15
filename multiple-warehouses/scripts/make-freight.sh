@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Push a version bump for one or more services, so each named Warehouse creates
-# one new Freight. With no arguments, bumps all three in a single commit.
+# one new Freight. With no arguments, bumps frontend, backend and worker.
 #   ./scripts/make-freight.sh backend
 #   ./scripts/make-freight.sh frontend worker
+#   ./scripts/make-freight.sh ingest trainer evaluator
 #   ./scripts/make-freight.sh
 set -euo pipefail
 PROJECT=multiple-warehouses
@@ -12,7 +13,7 @@ SERVICES=("$@")
 
 v="$(date +%s)"
 for s in "${SERVICES[@]}"; do
-  case "$s" in frontend|backend|worker) ;; *) echo "unknown service: $s" >&2; exit 1 ;; esac
+  case "$s" in frontend|backend|worker|ingest|trainer|evaluator) ;; *) echo "unknown service: $s" >&2; exit 1 ;; esac
   FILE="$ROOT/multiple-warehouses/apps/$s/values.yaml"
   printf '# Bump this file (scripts/make-freight.sh does it for you) to create new Freight.\nversion: "%s"\n' "$v" > "$FILE"
   git -C "$ROOT" add "$FILE"
