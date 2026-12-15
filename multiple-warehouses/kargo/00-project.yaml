@@ -14,7 +14,7 @@ spec:
   # newest Freight is promoted on its own, so a new backend Freight does not
   # wait for frontend or worker.
   - stageSelector:
-      name: dev
+      name: frontend
     autoPromotionEnabled: true
   - stageSelector:
       name: uat

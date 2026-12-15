@@ -1,8 +1,8 @@
 # frontend ─┐
-# backend  ─┼─► dev ─► uat ─► prod
+# backend  ─┼─► frontend ─► uat ─► prod
 # worker   ─┘
 #
-# Each Stage lists one requestedFreight entry per Warehouse. dev takes Freight
+# Each Stage lists one requestedFreight entry per Warehouse. frontend takes Freight
 # directly from the Warehouses; uat and prod take each origin's Freight once it
 # is verified in the Stage before them.
 #
@@ -13,7 +13,7 @@
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
 metadata:
-  name: dev
+  name: frontend
   namespace: multiple-warehouses
 spec:
   requestedFreight:
@@ -53,19 +53,19 @@ spec:
       name: frontend
     sources:
       stages:
-      - dev
+      - frontend
   - origin:
       kind: Warehouse
       name: backend
     sources:
       stages:
-      - dev
+      - frontend
   - origin:
       kind: Warehouse
       name: worker
     sources:
       stages:
-      - dev
+      - frontend
   promotionTemplate:
     spec:
       steps:
