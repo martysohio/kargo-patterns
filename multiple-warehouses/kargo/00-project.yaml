@@ -1,0 +1,26 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: multiple-warehouses
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: multiple-warehouses
+  namespace: multiple-warehouses
+spec:
+  promotionPolicies:
+  # Auto-promotion is per Stage, but it runs per origin: each Warehouse's
+  # newest Freight is promoted on its own, so a new backend Freight does not
+  # wait for frontend or worker.
+  - stageSelector:
+      name: dev
+    autoPromotionEnabled: true
+  - stageSelector:
+      name: uat
+    autoPromotionEnabled: true
+  # prod is manual, so the demo shows Freight from three Warehouses waiting
+  # side by side for promotion. Set this to true for a fully automatic pipeline.
+  - stageSelector:
+      name: prod
+    autoPromotionEnabled: false

@@ -1,0 +1,50 @@
+# Three Warehouses on the same public repo, each watching its own path, so a
+# commit to one service creates Freight only for that service.
+# Public repo over HTTPS: read-only, no credentials needed.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: frontend
+  namespace: multiple-warehouses
+spec:
+  freightCreationPolicy: Automatic
+  interval: 1m
+  subscriptions:
+  - git:
+      repoURL: https://github.com/martysohio/kargo-patterns.git
+      branch: main
+      commitSelectionStrategy: NewestFromBranch
+      includePaths:
+      - multiple-warehouses/apps/frontend
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: backend
+  namespace: multiple-warehouses
+spec:
+  freightCreationPolicy: Automatic
+  interval: 1m
+  subscriptions:
+  - git:
+      repoURL: https://github.com/martysohio/kargo-patterns.git
+      branch: main
+      commitSelectionStrategy: NewestFromBranch
+      includePaths:
+      - multiple-warehouses/apps/backend
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: worker
+  namespace: multiple-warehouses
+spec:
+  freightCreationPolicy: Automatic
+  interval: 1m
+  subscriptions:
+  - git:
+      repoURL: https://github.com/martysohio/kargo-patterns.git
+      branch: main
+      commitSelectionStrategy: NewestFromBranch
+      includePaths:
+      - multiple-warehouses/apps/worker

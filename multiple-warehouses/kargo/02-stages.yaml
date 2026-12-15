@@ -1,0 +1,110 @@
+# frontend ─┐
+# backend  ─┼─► dev ─► uat ─► prod
+# worker   ─┘
+#
+# Each Stage lists one requestedFreight entry per Warehouse. dev takes Freight
+# directly from the Warehouses; uat and prod take each origin's Freight once it
+# is verified in the Stage before them.
+#
+# The step is a no-op "deploy" so the demo needs no write access or target
+# cluster. It records which Freight (and from which Warehouse) the Promotion
+# moved. ctx.targetFreight is the one Freight being promoted; the Stage keeps
+# its current Freight from the other two Warehouses.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: multiple-warehouses
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: frontend
+    sources:
+      direct: true
+  - origin:
+      kind: Warehouse
+      name: backend
+    sources:
+      direct: true
+  - origin:
+      kind: Warehouse
+      name: worker
+    sources:
+      direct: true
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: compose-output
+        as: deployed
+        config:
+          warehouse: ${{ ctx.targetFreight.origin.name }}
+          freight: ${{ ctx.targetFreight.name }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: uat
+  namespace: multiple-warehouses
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: frontend
+    sources:
+      stages:
+      - dev
+  - origin:
+      kind: Warehouse
+      name: backend
+    sources:
+      stages:
+      - dev
+  - origin:
+      kind: Warehouse
+      name: worker
+    sources:
+      stages:
+      - dev
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: compose-output
+        as: deployed
+        config:
+          warehouse: ${{ ctx.targetFreight.origin.name }}
+          freight: ${{ ctx.targetFreight.name }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: multiple-warehouses
+spec:
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: frontend
+    sources:
+      stages:
+      - uat
+  - origin:
+      kind: Warehouse
+      name: backend
+    sources:
+      stages:
+      - uat
+  - origin:
+      kind: Warehouse
+      name: worker
+    sources:
+      stages:
+      - uat
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: compose-output
+        as: deployed
+        config:
+          warehouse: ${{ ctx.targetFreight.origin.name }}
+          freight: ${{ ctx.targetFreight.name }}
