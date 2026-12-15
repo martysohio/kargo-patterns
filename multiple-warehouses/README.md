@@ -21,7 +21,7 @@ Warehouse evaluator (multiple-warehouses/apps/evaluator) ─┘
 The project holds two separate pipelines. No Stage takes Freight from both
 sets of Warehouses, so they never affect each other.
 
-All three Warehouses watch the same repo and branch, but each uses
+All six Warehouses watch the same repo and branch, but each uses
 `includePaths` so it only reacts to its own directory.
 
 Each Stage has one `requestedFreight` entry per Warehouse:
